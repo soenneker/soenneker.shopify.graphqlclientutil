@@ -16,9 +16,9 @@ public sealed class ShopifyGraphQlClientUtil : IShopifyGraphQlClientUtil
 
     public ShopifyGraphQlClientUtil(IShopifyGraphQlHttpClient httpClientUtil, IConfiguration _)
     {
-        _client = new AsyncSingleton<ShopifyGraphQlClient>(async (token) =>
+        _client = new AsyncSingleton<ShopifyGraphQlClient>(httpClientUtil, static async (state, token) =>
         {
-            HttpClient httpClient = await httpClientUtil.Get(token);
+            HttpClient httpClient = await ((IShopifyGraphQlHttpClient)state).Get(token);
 
             return new ShopifyGraphQlClient(new GraphQlHttpClient(httpClient));
         });
