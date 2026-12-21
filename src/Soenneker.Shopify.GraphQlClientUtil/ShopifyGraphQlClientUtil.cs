@@ -16,13 +16,17 @@ public sealed class ShopifyGraphQlClientUtil : IShopifyGraphQlClientUtil
 
     public ShopifyGraphQlClientUtil(IShopifyGraphQlHttpClient httpClientUtil, IConfiguration _)
     {
-        _client = new AsyncSingleton<ShopifyGraphQlClient>(httpClientUtil, static async (state, token) =>
+        _client = new AsyncSingleton<ShopifyGraphQlClient>(httpClientUtil, static (state, token) =>
         {
-            HttpClient httpClient = await ((IShopifyGraphQlHttpClient)state).Get(token);
-
-            return new ShopifyGraphQlClient(new GraphQlHttpClient(httpClient));
+            ValueTask<HttpClient> pending = ((IShopifyGraphQlHttpClient)state).Get(token);
+            return pending.IsCompletedSuccessfully
+                ? new ValueTask<ShopifyGraphQlClient>(new ShopifyGraphQlClient(new GraphQlHttpClient(pending.Result)))
+                : AwaitClient(pending);
         });
     }
+
+    private static async ValueTask<ShopifyGraphQlClient> AwaitClient(ValueTask<HttpClient> pending) =>
+        new ShopifyGraphQlClient(new GraphQlHttpClient(await pending));
 
     public ValueTask<ShopifyGraphQlClient> Get(CancellationToken cancellationToken = default)
     {
